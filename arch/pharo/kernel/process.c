@@ -50,20 +50,53 @@ static void pharo_task_entry(void *arg)
 	panic("pharo: a kernel thread returned without a program to run");
 }
 
+/*
+ * Where the child of a clone from user mode starts: on the way out of
+ * the system call that made it. What this returns is what the system
+ * call returns in the child, and the host continues the child's copy of
+ * the program's calls with it.
+ */
+static long pharo_clone_entry(void *arg)
+{
+	schedule_tail(pharo_last_task);
+	return pharo_ret_to_user();
+}
+
 int copy_thread(struct task_struct *p, const struct kernel_clone_args *args)
 {
-	/* Only kernel threads so far: nothing can fork from user mode. */
-	if (!args->fn)
-		return -ENOSYS;
+	struct pt_regs *regs = (struct pt_regs *)((unsigned long)task_stack_page(p) +
+						  THREAD_SIZE) - 1;
 
-	/* Room for the saved state of a user program, should it become one. */
-	p->thread.regs = (struct pt_regs *)((unsigned long)task_stack_page(p) +
-					    THREAD_SIZE) - 1;
-	memset(p->thread.regs, 0, sizeof(*p->thread.regs));
-	p->thread.fn = args->fn;
-	p->thread.fn_arg = args->fn_arg;
-	p->thread.host = pharo_host_task_create(pharo_task_entry, p,
-			(unsigned long)p->thread.regs);
+	p->thread.regs = regs;
+	if (args->fn) {
+		/* Room for the state of a user program, should it become one. */
+		memset(regs, 0, sizeof(*regs));
+		p->thread.fn = args->fn;
+		p->thread.fn_arg = args->fn_arg;
+		p->thread.host = pharo_host_task_create(pharo_task_entry, p,
+							(unsigned long)regs);
+		return 0;
+	}
+
+	/*
+	 * From user mode. A program's calls are not in memory, so the host
+	 * gives the child a copy of them; its variables and its stack are
+	 * in memory, which cannot be copied without an MMU. That leaves the
+	 * child that shares the memory while the parent waits for it,
+	 * vfork(). A thread, which would run beside the parent on a stack
+	 * of its own, is not done yet.
+	 */
+	if ((args->flags & (CLONE_VM | CLONE_VFORK | CLONE_THREAD)) !=
+	    (CLONE_VM | CLONE_VFORK) || args->stack)
+		return -EINVAL;
+
+	*regs = *current_pt_regs();
+	regs->ret = 0;
+	regs->frame = 0;
+	p->thread.fn = NULL;
+	p->thread.fn_arg = NULL;
+	p->thread.host = pharo_host_task_clone(pharo_clone_entry, p,
+					       (unsigned long)regs);
 	return 0;
 }
 

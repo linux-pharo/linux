@@ -45,9 +45,18 @@ void pharo_host_initrd_read(void *to);
  * not return. pharo_host_task_switch() lets @next run and returns when
  * something switches back to @prev. pharo_host_task_free() ends a task
  * that will never run again.
+ *
+ * pharo_host_task_clone() is called in a system call of a user program.
+ * It makes a task that has a copy of the calls the program is in, down
+ * from the system call. When first switched to, the task calls
+ * @entry(@arg) like the other kind, and then the copy goes on as if its
+ * system call had returned what @entry returned. The copy runs the same
+ * program in the same memory, with the same stack pointer.
  */
 unsigned long pharo_host_task_create(void (*entry)(void *), void *arg,
 				     unsigned long stack_top);
+unsigned long pharo_host_task_clone(long (*entry)(void *), void *arg,
+				    unsigned long stack_top);
 void pharo_host_task_switch(unsigned long prev, unsigned long next);
 void pharo_host_task_free(unsigned long handle);
 
