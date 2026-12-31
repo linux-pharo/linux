@@ -87,6 +87,7 @@ long pharo_syscall(unsigned long sp, long nr, unsigned long a0,
 		   unsigned long a1, unsigned long a2, unsigned long a3,
 		   unsigned long a4, unsigned long a5);
 long pharo_ret_to_user(void);
+void pharo_user_interrupt(unsigned long sp);
 void pharo_user_returned(void);
 unsigned long pharo_signal_frame(void);
 

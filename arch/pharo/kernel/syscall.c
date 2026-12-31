@@ -212,6 +212,32 @@ long pharo_ret_to_user(void)
 }
 
 /**
+ * pharo_user_interrupt - an interrupt for a task that runs user code
+ * @sp: the program's stack pointer, where a signal frame would go
+ *
+ * User code never enables interrupts, because it never disables them, so
+ * a program that makes no system call would keep the machine. When an
+ * interrupt is pending for such a task, the image calls this on top of
+ * whatever the program was doing. Enabling interrupts once is where the
+ * image delivers what is pending; the way out reschedules and sets up
+ * signal frames exactly as the way out of a system call does, and the
+ * image runs their handlers (pharo_signal_frame()) before the program
+ * goes on.
+ */
+void pharo_user_interrupt(unsigned long sp)
+{
+	struct pt_regs *regs = current_pt_regs();
+
+	regs->sp = sp;
+	local_irq_disable();
+	irqentry_enter_from_user_mode(regs);
+	local_irq_enable();
+	local_irq_disable();
+	irqentry_exit_to_user_mode(regs);
+	local_irq_enable();
+}
+
+/**
  * pharo_user_returned - the program's _start() returned
  *
  * Called by the image. There is nothing to return to, as after a jump to
