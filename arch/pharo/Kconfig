@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: GPL-2.0
+#
+# The Pharo virtual machine as an architecture: the kernel's C is compiled
+# to LLVM bitcode and translated to methods of a Pharo image. One CPU, one
+# linear memory, no MMU. Services of the host are external functions
+# (asm/host.h) that the image answers.
+#
+
+config PHARO
+	def_bool y
+	select ARCH_NO_PREEMPT
+	select ARCH_NO_SWAP
+	select GENERIC_ATOMIC64
+	select GENERIC_STRNCPY_FROM_USER
+	select GENERIC_STRNLEN_USER
+	select HAVE_PAGE_SIZE_4KB
+	select NO_DMA
+	select THREAD_INFO_IN_TASK
+	select UACCESS_MEMCPY
+
+config MMU
+	def_bool n
+
+config NO_IOMEM
+	def_bool y
+
+config NO_IOPORT_MAP
+	def_bool y
+
+config GENERIC_CSUM
+	def_bool y
+
+config GENERIC_HWEIGHT
+	def_bool y
+
+config GENERIC_BUG
+	def_bool y
+	depends on BUG
+
+config GENERIC_CALIBRATE_DELAY
+	def_bool n
+
+config PGTABLE_LEVELS
+	int
+	default 2
+
+config NR_CPUS
+	int
+	default 1
+
+menu "Pharo machine"
+
+config PHARO_STACK_RESERVE_MB
+	int "Megabytes at the top of memory left to the machine's C stack"
+	default 4
+	help
+	  Translated code keeps objects whose address is taken on a stack
+	  that grows down from the top of the linear memory. This much of
+	  the top is not given to the kernel's allocators.
+
+source "kernel/Kconfig.hz"
+
+endmenu
