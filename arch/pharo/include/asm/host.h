@@ -12,6 +12,15 @@
 /* Write @len characters at @s to the image's standard output. */
 void pharo_host_console_write(const char *s, unsigned int len);
 
+/*
+ * What was typed. The image raises PHARO_IRQ_CONSOLE when there is
+ * something; pharo_host_console_read() moves up to @size characters to
+ * @buf, in the order they were typed, and answers how many. What is not
+ * taken stays in the image, and no further interrupt comes for it.
+ */
+#define PHARO_IRQ_CONSOLE	1
+unsigned int pharo_host_console_read(char *buf, unsigned int size);
+
 /* Copy the kernel command line, NUL-terminated, to @buf of @size bytes. */
 void pharo_host_command_line(char *buf, unsigned int size);
 
