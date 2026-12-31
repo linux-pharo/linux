@@ -33,6 +33,13 @@
 	sec section;			\
 	sym __stop_##name
 
+/* The same with names that follow no rule */
+#define BETWEEN(section, start, end)	\
+	align 8;			\
+	sym start;			\
+	sec section;			\
+	sym end
+
 /* Code */
 align PAGE
 sym _text
@@ -91,6 +98,15 @@ sym __start_once
 sec .data..once
 sym __end_once
 BOUNDED(__bug_table, __bug_table)
+/* Tables of optional features; empty when nothing fills them */
+BOUNDED(__dyndbg_classes, __dyndbg_classes)
+BOUNDED(__dyndbg, __dyndbg)
+BOUNDED(__tracepoints_ptrs, __tracepoints_ptrs)
+BOUNDED(__trace_printk_fmt, __trace_bprintk_fmt)
+BOUNDED(__tracepoint_str, __tracepoint_str)
+BOUNDED(__bpf_raw_tp_map, _bpf_raw_tp)
+BOUNDED(.printk_index, printk_index)
+BETWEEN(.builtin_fw, __start_builtin_fw, __end_builtin_fw)
 
 /* The scheduling classes, from the highest priority to the lowest */
 align 32
@@ -144,6 +160,14 @@ align 8
 sym __con_initcall_start
 sec .con_initcall.init
 sym __con_initcall_end
+
+BOUNDED(_ftrace_events, ftrace_events)
+BOUNDED(_ftrace_eval_map, ftrace_eval_maps)
+BOUNDED(__syscalls_metadata, syscalls_metadata)
+BETWEEN(__earlycon_table, __earlycon_table, __earlycon_table_end)
+BETWEEN(__governor_thermal_table, __governor_thermal_table, __governor_thermal_table_end)
+BETWEEN(.lsm_info.init, __start_lsm_info, __end_lsm_info)
+BETWEEN(.early_lsm_info.init, __start_early_lsm_info, __end_early_lsm_info)
 
 sec .exit.data
 sec .exit.data.*
