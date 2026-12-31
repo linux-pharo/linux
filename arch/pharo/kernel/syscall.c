@@ -11,8 +11,11 @@
 #include <linux/errno.h>
 #include <linux/nospec.h>
 #include <linux/sched.h>
+#include <linux/sched/task.h>
+#include <linux/signal.h>
 #include <linux/syscalls.h>
 
+#include <asm/host.h>
 #include <asm/syscall.h>
 
 /*
@@ -131,6 +134,16 @@ static bool pharo_syscall_restarts(struct pt_regs *regs, long *nr)
 	return false;
 }
 
+/*
+ * After execve() the caller is gone: the image drops what the task was
+ * running and calls the new program's _start. Does not return then.
+ */
+static void pharo_start_program(struct pt_regs *regs)
+{
+	if (test_and_clear_thread_flag(TIF_START_PROGRAM))
+		pharo_host_enter_user(regs->ip, regs->sp);
+}
+
 /**
  * pharo_syscall - the system call entry
  * @sp: the caller's stack pointer, where a signal frame would go
@@ -173,6 +186,7 @@ long pharo_syscall(unsigned long sp, long nr, unsigned long a0,
 	} while (!regs->frame && pharo_syscall_restarts(regs, &nr));
 
 	regs->syscall_nr = -1;
+	pharo_start_program(regs);
 	return regs->ret;
 }
 
@@ -180,8 +194,9 @@ long pharo_syscall(unsigned long sp, long nr, unsigned long a0,
  * pharo_ret_to_user - the way to user code that is not a return from
  *		       pharo_syscall()
  *
- * For the child of a clone, where the result is what the child's copy of
- * the system call returns.
+ * For a kernel thread whose function returned after execve(), which
+ * does not return from here, and for the child of a clone, where the
+ * result is what the child's copy of the system call returns.
  */
 long pharo_ret_to_user(void)
 {
@@ -192,5 +207,17 @@ long pharo_ret_to_user(void)
 	local_irq_enable();
 
 	regs->syscall_nr = -1;
+	pharo_start_program(regs);
 	return regs->ret;
+}
+
+/**
+ * pharo_user_returned - the program's _start() returned
+ *
+ * Called by the image. There is nothing to return to, as after a jump to
+ * an address that holds no code; the process ends the way that ends.
+ */
+void pharo_user_returned(void)
+{
+	do_group_exit(SIGILL);
 }

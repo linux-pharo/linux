@@ -31,6 +31,10 @@ struct thread_struct {
 
 unsigned long __get_wchan(struct task_struct *p);
 
+/* @program is the handle the host gave for the loaded executable. */
+void start_thread(struct pt_regs *regs, unsigned long program,
+		  unsigned long sp);
+
 static inline void prefetch(const void *address) { }
 static inline void prefetchw(const void *address) { }
 

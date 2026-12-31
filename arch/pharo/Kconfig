@@ -62,6 +62,17 @@ config PHARO_STACK_RESERVE_MB
 	  that grows down from the top of the linear memory. This much of
 	  the top is not given to the kernel's allocators.
 
+config BINFMT_PHARO
+	bool "Executables that the image loads"
+	default y
+	help
+	  The loader of user programs. A program's code is methods in the
+	  image, so the kernel does not read the format of an executable:
+	  it shows the file to the image, which says whether it can load
+	  it, and allocates memory for the program's variables and stack.
+
+	  Without this no user program can be started.
+
 source "kernel/Kconfig.hz"
 
 endmenu

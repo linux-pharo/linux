@@ -44,7 +44,7 @@ static void pharo_task_entry(void *arg)
 
 	/*
 	 * A kernel thread's function returns only after it has made the
-	 * task a user program. Nothing can load one yet.
+	 * task a user program with execve(), and then this enters it.
 	 */
 	pharo_ret_to_user();
 	panic("pharo: a kernel thread returned without a program to run");
@@ -91,6 +91,22 @@ unsigned long __get_wchan(struct task_struct *p)
 
 void flush_thread(void)
 {
+}
+
+/*
+ * The current task becomes the program @program. Nothing changes until
+ * the task is on its way to user mode, where the host enters the program
+ * (pharo_ret_to_user() and pharo_syscall() in syscall.c).
+ */
+void start_thread(struct pt_regs *regs, unsigned long program,
+		  unsigned long sp)
+{
+	memset(regs, 0, sizeof(*regs));
+	regs->ip = program;
+	regs->sp = sp;
+	regs->user = 1;
+	regs->syscall_nr = -1;
+	set_thread_flag(TIF_START_PROGRAM);
 }
 
 void show_regs(struct pt_regs *regs)

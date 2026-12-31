@@ -29,4 +29,8 @@ struct thread_info {
 
 #include <asm-generic/thread_info_tif.h>
 
+/* execve() succeeded: enter the new program on the way out. */
+#define TIF_START_PROGRAM	16
+#define _TIF_START_PROGRAM	BIT(TIF_START_PROGRAM)
+
 #endif

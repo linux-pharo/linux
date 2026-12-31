@@ -72,6 +72,31 @@ void pharo_host_timer_cancel(void);
 void pharo_host_idle(void);
 
 /*
+ * Executables. Only the image knows which files it can turn into the
+ * methods of a program, so the loader (kernel/binfmt.c) asks.
+ *
+ * pharo_host_exec_probe() is shown the first @len bytes of a file and
+ * answers whether the image can load a file that starts like this.
+ * pharo_host_exec_load() is given the whole file; it answers a handle
+ * for the program, above 0, and fills in what memory its variables
+ * need, or a negative error number. pharo_host_exec_place() is told
+ * where the kernel allocated that memory and writes the variables'
+ * initial contents there. pharo_host_enter_user() drops whatever the
+ * current task was running and calls the program's _start() with the
+ * in-memory stack at @sp; it does not return.
+ */
+struct pharo_exec {
+	unsigned long data_size;	/* bytes, initialized or not */
+	unsigned long data_align;	/* a power of two */
+};
+
+int pharo_host_exec_probe(const void *head, unsigned int len);
+long pharo_host_exec_load(const void *file, unsigned long size,
+			  struct pharo_exec *info);
+int pharo_host_exec_place(long handle, unsigned long data);
+void pharo_host_enter_user(long handle, unsigned long sp) __noreturn;
+
+/*
  * Stopping. None of these returns. Halt hands @code to whoever started
  * the kernel; panic hands over @message as an error.
  */
