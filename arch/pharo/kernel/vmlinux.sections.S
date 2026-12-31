@@ -23,7 +23,12 @@
 /* The table holds plain numbers: this is PAGE_SIZE. */
 #define PAGE	4096
 
+/*
+ * A table that the kernel walks as an array starts at an aligned address,
+ * as an output section of its own would.
+ */
 #define BOUNDED(section, name)		\
+	align 8;			\
 	sym __start_##name;		\
 	sec section;			\
 	sym __stop_##name
@@ -121,6 +126,7 @@ sym __setup_end
 	sec .initcall##level.init;	\
 	sec .initcall##level##s.init
 
+align 8
 sym __initcall_start
 sec .initcallearly.init
 INITCALLS(0)
@@ -134,6 +140,7 @@ INITCALLS(6)
 INITCALLS(7)
 sym __initcall_end
 
+align 8
 sym __con_initcall_start
 sec .con_initcall.init
 sym __con_initcall_end
