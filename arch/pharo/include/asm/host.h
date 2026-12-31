@@ -21,6 +21,22 @@ unsigned long pharo_host_memory_size(void);
 /* Nanoseconds from a clock that never goes back. */
 unsigned long long pharo_host_clock_ns(void);
 
+/*
+ * Tasks. Each task is a process of the host that runs only while it is
+ * the current task. A handle names it; the task that called
+ * start_kernel() has the handle 0.
+ *
+ * pharo_host_task_create() makes a task that, when first switched to,
+ * calls @entry(@arg) with the in-memory stack at @stack_top; @entry does
+ * not return. pharo_host_task_switch() lets @next run and returns when
+ * something switches back to @prev. pharo_host_task_free() ends a task
+ * that will never run again.
+ */
+unsigned long pharo_host_task_create(void (*entry)(void *), void *arg,
+				     unsigned long stack_top);
+void pharo_host_task_switch(unsigned long prev, unsigned long next);
+void pharo_host_task_free(unsigned long handle);
+
 /* Stop the machine. Does not return. */
 void pharo_host_halt(int code) __noreturn;
 

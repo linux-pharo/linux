@@ -11,6 +11,11 @@ struct pt_regs;
 
 struct thread_struct {
 	struct pt_regs *regs;
+	/* The host's handle of this task; 0 for the first one. */
+	unsigned long host;
+	/* What a kernel thread runs. */
+	int (*fn)(void *);
+	void *fn_arg;
 };
 
 #define INIT_THREAD { }
