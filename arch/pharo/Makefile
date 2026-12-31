@@ -17,9 +17,6 @@ CC_FLAGS_LTO	:= -emit-llvm
 export CC_FLAGS_LTO
 KBUILD_CFLAGS	+= $(CC_FLAGS_LTO)
 
-# EXPORT_SYMBOL() writes ELF assembler directives. There are no modules.
-KBUILD_CPPFLAGS	+= -D__DISABLE_EXPORTS
-
 # No C library stands behind the kernel: keep clang from turning calls
 # such as printk("...\n") into calls of functions that do not exist.
 KBUILD_CFLAGS	+= -ffreestanding
