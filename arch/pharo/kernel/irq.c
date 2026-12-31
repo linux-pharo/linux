@@ -5,6 +5,7 @@
  * ordinary function call on top of whatever the kernel was doing.
  */
 #include <linux/hardirq.h>
+#include <linux/hrtimer_rearm.h>
 #include <linux/init.h>
 #include <linux/interrupt.h>
 #include <linux/irq.h>
@@ -25,6 +26,11 @@ void pharo_do_irq(unsigned int irq)
 	irq_enter();
 	generic_handle_irq(irq);
 	irq_exit();
+	/*
+	 * The timer interrupt leaves arming the timer again to the common
+	 * code for interrupt entry, which is not used here.
+	 */
+	hrtimer_rearm_deferred();
 
 	set_irq_regs(old_regs);
 }
