@@ -112,11 +112,37 @@ const syscall_t sys_call_table[__NR_syscalls] = {
 #include <asm/syscall_table_32.h>
 };
 
+/*
+ * Whether a system call that was interrupted has to be called again,
+ * and under which number. Called after the work on the way out, which
+ * has turned the cases that must not be restarted into EINTR.
+ */
+static bool pharo_syscall_restarts(struct pt_regs *regs, long *nr)
+{
+	switch ((long)regs->ret) {
+	case -ERESTART_RESTARTBLOCK:
+		*nr = __NR_restart_syscall;
+		return true;
+	case -ERESTARTNOHAND:
+	case -ERESTARTSYS:
+	case -ERESTARTNOINTR:
+		return true;
+	}
+	return false;
+}
+
 /**
  * pharo_syscall - the system call entry
- * @sp: the caller's stack pointer
+ * @sp: the caller's stack pointer, where a signal frame would go
  * @nr: the number of the system call
  * @a0: its arguments; those it does not take are ignored
+ *
+ * Nothing can rewind user code to the call, so restarting happens here.
+ * When no handler runs, the system call is called again at once. When a
+ * handler has to run first, the restart code itself is returned: the
+ * image runs the handlers (pharo_signal_frame()) and then makes the same
+ * call again, or restart_syscall() for ERESTART_RESTARTBLOCK. User code
+ * never sees those codes.
  */
 long pharo_syscall(unsigned long sp, long nr, unsigned long a0,
 		   unsigned long a1, unsigned long a2, unsigned long a3,
@@ -132,17 +158,19 @@ long pharo_syscall(unsigned long sp, long nr, unsigned long a0,
 	regs->args[4] = a4;
 	regs->args[5] = a5;
 
-	regs->syscall_nr = nr;
-	regs->ret = -ENOSYS;
+	do {
+		regs->syscall_nr = nr;
+		regs->ret = -ENOSYS;
 
-	local_irq_disable();
-	if (syscall_enter_from_user_mode_randomize_stack(regs, &nr) &&
-	    nr >= 0 && nr < __NR_syscalls) {
-		nr = array_index_nospec(nr, __NR_syscalls);
-		regs->ret = sys_call_table[nr](regs);
-	}
-	syscall_exit_to_user_mode(regs);
-	local_irq_enable();
+		local_irq_disable();
+		if (syscall_enter_from_user_mode_randomize_stack(regs, &nr) &&
+		    nr >= 0 && nr < __NR_syscalls) {
+			nr = array_index_nospec(nr, __NR_syscalls);
+			regs->ret = sys_call_table[nr](regs);
+		}
+		syscall_exit_to_user_mode(regs);
+		local_irq_enable();
+	} while (!regs->frame && pharo_syscall_restarts(regs, &nr));
 
 	regs->syscall_nr = -1;
 	return regs->ret;

@@ -2,7 +2,7 @@
 always-$(KBUILD_BUILTIN) := vmlinux.sections
 
 obj-y += setup.o console.o irq.o process.o time.o reboot.o
-obj-y += syscall.o ptrace.o
+obj-y += syscall.o signal.o ptrace.o
 
 # The table of system calls is filled with the default and then overwritten.
 CFLAGS_syscall.o += $(call cc-disable-warning, override-init)

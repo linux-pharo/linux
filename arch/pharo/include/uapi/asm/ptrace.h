@@ -19,6 +19,8 @@ struct pt_regs {
 	unsigned long syscall_nr;
 	unsigned long args[6];
 	unsigned long ret;
+	/* A signal frame whose handler runs before user code continues. */
+	unsigned long frame;
 };
 #endif
 
