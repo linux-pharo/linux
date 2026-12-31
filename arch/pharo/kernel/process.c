@@ -17,6 +17,7 @@
 
 #include <asm/host.h>
 #include <asm/switch_to.h>
+#include <asm/syscall.h>
 
 /* The task that ran before the one running now. */
 static struct task_struct *pharo_last_task;
@@ -43,9 +44,10 @@ static void pharo_task_entry(void *arg)
 
 	/*
 	 * A kernel thread's function returns only after it has made the
-	 * task a user program. There is no user mode to go to yet.
+	 * task a user program. Nothing can load one yet.
 	 */
-	panic("pharo: no user mode to return to");
+	pharo_ret_to_user();
+	panic("pharo: a kernel thread returned without a program to run");
 }
 
 int copy_thread(struct task_struct *p, const struct kernel_clone_args *args)

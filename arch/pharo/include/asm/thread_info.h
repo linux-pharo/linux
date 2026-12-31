@@ -12,6 +12,7 @@
 #ifndef __ASSEMBLY__
 struct thread_info {
 	unsigned long flags;
+	unsigned long syscall_work;
 	int preempt_count;
 };
 
@@ -19,20 +20,13 @@ struct thread_info {
 
 #endif
 
-#define TIF_SYSCALL_TRACE	0
-#define TIF_SIGPENDING		1
-#define TIF_NEED_RESCHED	2
-#define TIF_NOTIFY_RESUME	3
-#define TIF_NOTIFY_SIGNAL	4
-#define TIF_MEMDIE		5
-#define TIF_RESTORE_SIGMASK	6
+/*
+ * The flags are the kernel's common ones (CONFIG_HAVE_GENERIC_TIF_BITS),
+ * which is what the generic entry code is written against. Bits 16 and up
+ * belong to the architecture.
+ */
+#define HAVE_TIF_RESTORE_SIGMASK
 
-#define _TIF_SYSCALL_TRACE	(1 << TIF_SYSCALL_TRACE)
-#define _TIF_SIGPENDING		(1 << TIF_SIGPENDING)
-#define _TIF_NEED_RESCHED	(1 << TIF_NEED_RESCHED)
-#define _TIF_NOTIFY_RESUME	(1 << TIF_NOTIFY_RESUME)
-#define _TIF_NOTIFY_SIGNAL	(1 << TIF_NOTIFY_SIGNAL)
-#define _TIF_MEMDIE		(1 << TIF_MEMDIE)
-#define _TIF_RESTORE_SIGMASK	(1 << TIF_RESTORE_SIGMASK)
+#include <asm-generic/thread_info_tif.h>
 
 #endif

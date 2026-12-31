@@ -2,6 +2,10 @@
 #ifndef _UAPI_ASM_PHARO_PTRACE_H
 #define _UAPI_ASM_PHARO_PTRACE_H
 
+/* The requests that every architecture numbers for itself. */
+#define PTRACE_SYSEMU			31
+#define PTRACE_SYSEMU_SINGLESTEP	32
+
 #ifndef __ASSEMBLY__
 /*
  * The machine has no registers. What a trap frame can record is where
