@@ -13,6 +13,7 @@
 #include <linux/sched/debug.h>
 #include <linux/sched/task.h>
 #include <linux/sched/task_stack.h>
+#include <linux/string.h>
 
 #include <asm/host.h>
 #include <asm/switch_to.h>
@@ -53,11 +54,14 @@ int copy_thread(struct task_struct *p, const struct kernel_clone_args *args)
 	if (!args->fn)
 		return -ENOSYS;
 
-	p->thread.regs = NULL;
+	/* Room for the saved state of a user program, should it become one. */
+	p->thread.regs = (struct pt_regs *)((unsigned long)task_stack_page(p) +
+					    THREAD_SIZE) - 1;
+	memset(p->thread.regs, 0, sizeof(*p->thread.regs));
 	p->thread.fn = args->fn;
 	p->thread.fn_arg = args->fn_arg;
 	p->thread.host = pharo_host_task_create(pharo_task_entry, p,
-			(unsigned long)task_stack_page(p) + THREAD_SIZE);
+			(unsigned long)p->thread.regs);
 	return 0;
 }
 
