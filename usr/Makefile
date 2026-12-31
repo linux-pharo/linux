@@ -12,7 +12,11 @@ compress-$(CONFIG_INITRAMFS_COMPRESSION_LZO)	:= lzo
 compress-$(CONFIG_INITRAMFS_COMPRESSION_LZ4)	:= lz4
 compress-$(CONFIG_INITRAMFS_COMPRESSION_ZSTD)	:= zstd
 
+# With ARCH=pharo an object is LLVM bitcode, which cannot hold what the
+# assembler includes. The kernel gets its initramfs from the host instead.
+ifndef CONFIG_PHARO
 obj-$(CONFIG_BLK_DEV_INITRD) := initramfs_data.o
+endif
 
 $(obj)/initramfs_data.o: $(obj)/initramfs_inc_data
 

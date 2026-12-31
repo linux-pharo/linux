@@ -19,6 +19,14 @@ void pharo_host_command_line(char *buf, unsigned int size);
 unsigned long pharo_host_memory_size(void);
 
 /*
+ * The initial RAM file system, a cpio archive the image holds. Its size
+ * in bytes is 0 when there is none; pharo_host_initrd_read() copies all
+ * of it to @to.
+ */
+unsigned long pharo_host_initrd_size(void);
+void pharo_host_initrd_read(void *to);
+
+/*
  * Tasks. Each task is a process of the host that runs only while it is
  * the current task. A handle names it; the task that called
  * start_kernel() has the handle 0.

@@ -145,9 +145,6 @@ sym __con_initcall_start
 sec .con_initcall.init
 sym __con_initcall_end
 
-/* No initramfs is built in yet */
-sym __initramfs_start
-sym __initramfs_size
 sec .exit.data
 sec .exit.data.*
 align PAGE

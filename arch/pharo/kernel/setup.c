@@ -5,6 +5,7 @@
  */
 #include <linux/init.h>
 #include <linux/init_task.h>
+#include <linux/initrd.h>
 #include <linux/memblock.h>
 #include <linux/mm.h>
 #include <linux/sched.h>
@@ -27,6 +28,36 @@ unsigned long init_stack[THREAD_SIZE / sizeof(unsigned long)] __aligned(THREAD_S
 
 static char command_line[COMMAND_LINE_SIZE] __initdata;
 
+#ifdef CONFIG_BLK_DEV_INITRD
+/*
+ * No initramfs is part of the kernel: usr/initramfs_data.S is assembler,
+ * and the kernel is bitcode. The image hands one over as an initrd.
+ */
+char __initramfs_start[1] __initdata;
+unsigned long __initramfs_size __initdata;
+
+/* Take the initrd from the image and keep it just below @top. */
+static void __init setup_initrd(unsigned long top)
+{
+	unsigned long size = pharo_host_initrd_size();
+	unsigned long start = round_down(top - size, PAGE_SIZE);
+
+	if (!size)
+		return;
+	if (size > top || start < PAGE_ALIGN((unsigned long)_end)) {
+		pr_err("initrd: %lu bytes do not fit into memory\n", size);
+		return;
+	}
+
+	pharo_host_initrd_read((void *)start);
+	phys_initrd_start = start;
+	phys_initrd_size = size;
+	reserve_initrd_mem();
+}
+#else
+static inline void setup_initrd(unsigned long top) { }
+#endif
+
 static void __init setup_memory(void)
 {
 	unsigned long size = pharo_host_memory_size();
@@ -43,6 +74,8 @@ static void __init setup_memory(void)
 	min_low_pfn = 0;
 	max_low_pfn = PFN_DOWN(size);
 	max_pfn = max_low_pfn;
+
+	setup_initrd(size);
 }
 
 void __init setup_arch(char **cmdline_p)
