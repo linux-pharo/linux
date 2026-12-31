@@ -16,9 +16,8 @@
 #include <asm/sections.h>
 #include <asm/setup.h>
 
-/* The running task (asm/current.h) and the interrupt flag (asm/irqflags.h). */
+/* The running task (asm/current.h). */
 struct task_struct *pharo_current_task = &init_task;
-unsigned long pharo_irqs_enabled;
 
 /*
  * The in-memory stack of the first task. Linker scripts make room for it

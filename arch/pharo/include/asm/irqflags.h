@@ -3,25 +3,34 @@
 #define _ASM_PHARO_IRQFLAGS_H
 
 /*
- * Interrupts are enabled or disabled by a variable. Nothing interrupts
- * the kernel between two instructions: the host only marks an interrupt
- * as pending, and the kernel runs its handler at the points where it
- * enables interrupts again.
+ * The flag that enables interrupts is kept by the image, not in memory:
+ * one message reads or changes it, and the image is where interrupts
+ * become pending. Nothing interrupts the kernel between two
+ * instructions; a pending interrupt is handled when the flag is set
+ * again (asm/host.h).
  */
-extern unsigned long pharo_irqs_enabled;
+unsigned long pharo_host_irq_save(void);
+void pharo_host_irq_restore(unsigned long flags);
+unsigned long pharo_host_irq_flags(void);
+
+#define ARCH_IRQ_DISABLED	0
+#define ARCH_IRQ_ENABLED	1
 
 static inline unsigned long arch_local_save_flags(void)
 {
-	return pharo_irqs_enabled;
+	return pharo_host_irq_flags();
 }
 
 static inline void arch_local_irq_restore(unsigned long flags)
 {
-	pharo_irqs_enabled = flags;
+	pharo_host_irq_restore(flags);
 }
 
-#define ARCH_IRQ_DISABLED	0
-#define ARCH_IRQ_ENABLED	1
+#define arch_local_irq_save arch_local_irq_save
+static inline unsigned long arch_local_irq_save(void)
+{
+	return pharo_host_irq_save();
+}
 
 #include <asm-generic/irqflags.h>
 

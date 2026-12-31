@@ -21,12 +21,13 @@
 static struct task_struct *pharo_last_task;
 
 /*
- * Called with interrupts disabled, and returns with them disabled. In
- * between they are enabled once, which is where a pending interrupt
- * will be handled.
+ * Called with interrupts disabled, and returns with them disabled. The
+ * host waits until an interrupt is pending; enabling interrupts once is
+ * where it is handled.
  */
 void arch_cpu_idle(void)
 {
+	pharo_host_idle();
 	raw_local_irq_enable();
 	raw_local_irq_disable();
 }

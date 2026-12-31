@@ -18,9 +18,6 @@ void pharo_host_command_line(char *buf, unsigned int size);
 /* Size of the linear memory in bytes. */
 unsigned long pharo_host_memory_size(void);
 
-/* Nanoseconds from a clock that never goes back. */
-unsigned long long pharo_host_clock_ns(void);
-
 /*
  * Tasks. Each task is a process of the host that runs only while it is
  * the current task. A handle names it; the task that called
@@ -37,7 +34,40 @@ unsigned long pharo_host_task_create(void (*entry)(void *), void *arg,
 void pharo_host_task_switch(unsigned long prev, unsigned long next);
 void pharo_host_task_free(unsigned long handle);
 
-/* Stop the machine. Does not return. */
+/*
+ * Interrupts. The image keeps the flag that enables them: 1 enabled, 0
+ * disabled. An interrupt raised while they are disabled stays pending.
+ * When pharo_host_irq_restore() enables interrupts and some are pending,
+ * the image calls pharo_do_irq() for each, with interrupts disabled, and
+ * enables them when the last call has returned.
+ */
+unsigned long pharo_host_irq_save(void);
+void pharo_host_irq_restore(unsigned long flags);
+unsigned long pharo_host_irq_flags(void);
+void pharo_host_irq_raise(unsigned int irq);
+void pharo_do_irq(unsigned int irq);
+
+/*
+ * Time. The clock counts nanoseconds, never goes back, and does not count
+ * while the image is saved and closed. The timer raises PHARO_IRQ_TIMER
+ * once when the time has passed; arming it again replaces what was armed.
+ */
+#define PHARO_IRQ_TIMER	0
+unsigned long long pharo_host_clock_ns(void);
+void pharo_host_timer_arm(unsigned long long ns_from_now);
+void pharo_host_timer_cancel(void);
+
+/*
+ * Wait, without using the CPU, until an interrupt is pending. Called with
+ * interrupts disabled; the interrupt is delivered when they are enabled.
+ */
+void pharo_host_idle(void);
+
+/*
+ * Stopping. None of these returns. Halt hands @code to whoever started
+ * the kernel; panic hands over @message as an error.
+ */
 void pharo_host_halt(int code) __noreturn;
+void pharo_host_panic(const char *message) __noreturn;
 
 #endif
