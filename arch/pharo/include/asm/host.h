@@ -203,6 +203,21 @@ unsigned long pharo_host_user_map(unsigned long len);
 int pharo_host_user_unmap(unsigned long address, unsigned long len);
 
 /*
+ * Errors in user code. The image calls pharo_user_fault() with one of
+ * these when the running program did what cannot be done: used an address
+ * outside of its memory or a function pointer that names no function,
+ * divided by zero, or got to code that is none (a place the compiler
+ * was told is never reached, a function that is not defined, an
+ * instruction that could not be translated).
+ * During that call pharo_host_fault_function() writes the name of the C
+ * function it happened in to @buf of @size bytes, NUL-terminated.
+ */
+#define PHARO_FAULT_ADDRESS	0
+#define PHARO_FAULT_DIVISION	1
+#define PHARO_FAULT_CODE	2
+void pharo_host_fault_function(char *buf, unsigned int size);
+
+/*
  * Stopping. None of these returns. Halt hands @code to whoever started
  * the kernel; panic hands over @message as an error.
  */

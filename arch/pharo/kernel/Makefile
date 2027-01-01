@@ -2,7 +2,7 @@
 always-$(KBUILD_BUILTIN) := vmlinux.sections
 
 obj-y += setup.o console.o irq.o process.o time.o reboot.o
-obj-y += syscall.o signal.o ptrace.o
+obj-y += syscall.o signal.o traps.o ptrace.o
 obj-$(CONFIG_BINFMT_PHARO) += binfmt.o
 obj-$(CONFIG_PHARO_NET) += net.o
 obj-$(CONFIG_KALLSYMS) += kallsyms.o

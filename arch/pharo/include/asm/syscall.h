@@ -81,7 +81,8 @@ static inline bool arch_syscall_is_vdso_sigreturn(struct pt_regs *regs)
 /*
  * The system call entry, called by user code as a function; the way to
  * user code for a task that did not come through it; and what the image
- * calls when a program's _start() returned (kernel/syscall.c).
+ * calls when a program's _start() returned (kernel/syscall.c) and when
+ * its code did something that cannot be done (kernel/traps.c).
  */
 long pharo_syscall(unsigned long sp, long nr, unsigned long a0,
 		   unsigned long a1, unsigned long a2, unsigned long a3,
@@ -89,6 +90,8 @@ long pharo_syscall(unsigned long sp, long nr, unsigned long a0,
 long pharo_ret_to_user(void);
 void pharo_user_interrupt(unsigned long sp);
 void pharo_user_returned(void);
+void pharo_user_fault(unsigned long sp, unsigned int fault,
+		      unsigned long address);
 unsigned long pharo_signal_frame(void);
 
 #endif

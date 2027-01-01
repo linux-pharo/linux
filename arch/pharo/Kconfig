@@ -21,6 +21,7 @@ config PHARO
 	select HAVE_PAGE_SIZE_4KB
 	select HAVE_SYSCALL_TRACEPOINTS
 	select NO_DMA
+	select SYSCTL_EXCEPTION_TRACE
 	select THREAD_INFO_IN_TASK
 
 config MMU
