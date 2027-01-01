@@ -21,6 +21,40 @@ void pharo_host_console_write(const char *s, unsigned int len);
 #define PHARO_IRQ_CONSOLE	1
 unsigned int pharo_host_console_read(char *buf, unsigned int size);
 
+/*
+ * The network. A device carries whole Ethernet frames, without the frame
+ * check sequence; @dev counts the machine's devices from 0.
+ *
+ * pharo_host_net_config() describes the device at @config, up to @size
+ * bytes, and answers how many bytes it wrote: 0 when there is no such
+ * device.
+ *
+ * pharo_host_net_write() sends the frame of @len bytes at @frame. It
+ * answers nothing: a frame that cannot go anywhere is lost, as on a wire.
+ *
+ * The image raises PHARO_IRQ_NET when a frame has arrived.
+ * pharo_host_net_read() moves the oldest one to @buf and answers its
+ * length, or 0 when none is waiting. A frame longer than @size is lost
+ * and the next one taken in its place. What is not taken stays in the
+ * image, and no further interrupt comes for it.
+ */
+#define PHARO_IRQ_NET	2
+
+struct pharo_net_config {
+	unsigned int mtu;	/* to begin with */
+	unsigned int max_mtu;	/* the largest that can be set */
+	unsigned char mac[6];
+	unsigned char reserved[2];
+};
+
+unsigned int pharo_host_net_config(unsigned int dev,
+				   struct pharo_net_config *config,
+				   unsigned int size);
+void pharo_host_net_write(unsigned int dev, const void *frame,
+			  unsigned int len);
+unsigned int pharo_host_net_read(unsigned int dev, void *buf,
+				 unsigned int size);
+
 /* Copy the kernel command line, NUL-terminated, to @buf of @size bytes. */
 void pharo_host_command_line(char *buf, unsigned int size);
 

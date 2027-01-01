@@ -71,6 +71,15 @@ config BINFMT_PHARO
 
 	  Without this no user program can be started.
 
+config PHARO_NET
+	bool "Network device"
+	depends on NET && NETDEVICES
+	default y
+	help
+	  An Ethernet device, eth0, whose frames the image carries: to
+	  other machines in the same image, or wherever the image sends
+	  them. It appears only when the image has one for this machine.
+
 source "kernel/Kconfig.hz"
 
 endmenu
