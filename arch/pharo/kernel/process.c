@@ -118,6 +118,19 @@ struct task_struct *__switch_to(struct task_struct *prev,
 	return pharo_last_task;
 }
 
+/*
+ * A new task starts as a copy of the one that makes it, and a copy must
+ * not name the maker's host task: when fork() fails before copy_thread()
+ * has given the new task one of its own, the copy is released, and
+ * arch_release_task_struct() would end the host task of the maker.
+ */
+int arch_dup_task_struct(struct task_struct *dst, struct task_struct *src)
+{
+	*dst = *src;
+	dst->thread.host = 0;
+	return 0;
+}
+
 void arch_release_task_struct(struct task_struct *tsk)
 {
 	if (tsk->thread.host)
