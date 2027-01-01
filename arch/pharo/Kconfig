@@ -2,12 +2,14 @@
 #
 # The Pharo virtual machine as an architecture: the kernel's C is compiled
 # to LLVM bitcode and translated to methods of a Pharo image. One CPU, one
-# linear memory, no MMU. Services of the host are external functions
-# (asm/host.h) that the image answers.
+# linear memory for the kernel and one for each process, no MMU. Services
+# of the host are external functions (asm/host.h) that the image answers.
 #
 
 config PHARO
 	def_bool y
+	select ARCH_HAS_STRNCPY_FROM_USER
+	select ARCH_HAS_STRNLEN_USER
 	select ARCH_HAS_SYSCALL_WRAPPER
 	select ARCH_NO_PREEMPT
 	select ARCH_NO_SWAP
@@ -15,14 +17,11 @@ config PHARO
 	select GENERIC_CPU_DEVICES
 	select GENERIC_ENTRY
 	select GENERIC_IRQ_SHOW
-	select GENERIC_STRNCPY_FROM_USER
-	select GENERIC_STRNLEN_USER
 	select HAVE_GENERIC_TIF_BITS
 	select HAVE_PAGE_SIZE_4KB
 	select HAVE_SYSCALL_TRACEPOINTS
 	select NO_DMA
 	select THREAD_INFO_IN_TASK
-	select UACCESS_MEMCPY
 
 config MMU
 	def_bool n
@@ -67,7 +66,8 @@ config BINFMT_PHARO
 	  The loader of user programs. A program's code is methods in the
 	  image, so the kernel does not read the format of an executable:
 	  it shows the file to the image, which says whether it can load
-	  it, and allocates memory for the program's variables and stack.
+	  it, and asks for a memory that holds the program's stack and
+	  variables.
 
 	  Without this no user program can be started.
 

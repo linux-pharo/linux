@@ -78,15 +78,6 @@ SYSCALL_DEFINE6(pharo_sync_file_range, int, fd,
 				    PHARO_U64(nbytes_lo, nbytes_hi), flags);
 }
 
-/* The offset counts units of 4096 bytes, which is the size of a page. */
-SYSCALL_DEFINE6(mmap2, unsigned long, addr, unsigned long, len,
-		unsigned long, prot, unsigned long, flags,
-		unsigned long, fd, unsigned long, pgoff)
-{
-	return ksys_mmap_pgoff(addr, len, prot, flags, fd,
-			       pgoff >> (PAGE_SHIFT - 12));
-}
-
 long __pharo_sys_ni_syscall(const struct pt_regs *__unused)
 {
 	return sys_ni_syscall();
@@ -100,6 +91,14 @@ long __pharo_sys_ni_syscall(const struct pt_regs *__unused)
 #define __pharo_sys_fadvise64_64	__pharo_sys_pharo_fadvise64_64
 #define __pharo_sys_fallocate		__pharo_sys_pharo_fallocate
 #define __pharo_sys_sync_file_range	__pharo_sys_pharo_sync_file_range
+
+/*
+ * A process's memory is not the kernel's to map (mm/user.c): these
+ * replace the system calls of mm/nommu.c, and mmap2() is defined there.
+ */
+#define __pharo_sys_munmap		__pharo_sys_pharo_munmap
+#define __pharo_sys_mremap		__pharo_sys_pharo_mremap
+#define __pharo_sys_brk			__pharo_sys_pharo_brk
 
 #define __SYSCALL_WITH_COMPAT(nr, native, compat)	__SYSCALL(nr, native)
 

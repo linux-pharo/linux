@@ -6,7 +6,8 @@
  * What the kernel asks of the Pharo image it runs in. These functions
  * have no body in the kernel: the translator turns a call of one into a
  * message send, and the image answers it. Addresses are offsets into the
- * linear memory.
+ * kernel's linear memory, except where a function says that one is an
+ * address of a user program.
  */
 
 /* Write @len characters at @s to the image's standard output. */
@@ -86,11 +87,17 @@ void pharo_host_initrd_read(void *to);
  * @entry(@arg) like the other kind, and then the copy goes on as if its
  * system call had returned what @entry returned. The copy runs the same
  * program in the same memory, with the same stack pointer.
+ *
+ * pharo_host_task_fork() does the same for a child that has a memory of
+ * its own, @user, which holds a copy of the parent's
+ * (pharo_host_user_copy()): the child of fork().
  */
 unsigned long pharo_host_task_create(void (*entry)(void *), void *arg,
 				     unsigned long stack_top);
 unsigned long pharo_host_task_clone(long (*entry)(void *), void *arg,
 				    unsigned long stack_top);
+unsigned long pharo_host_task_fork(long (*entry)(void *), void *arg,
+				   unsigned long stack_top, long user);
 void pharo_host_task_switch(unsigned long prev, unsigned long next);
 void pharo_host_task_free(unsigned long handle);
 
@@ -132,10 +139,12 @@ void pharo_host_idle(void);
  * pharo_host_exec_load() is given the whole file; it answers a handle
  * for the program, above 0, and fills in what memory its variables
  * need, or a negative error number. pharo_host_exec_place() is told
- * where the kernel allocated that memory and writes the variables'
- * initial contents there. pharo_host_enter_user() drops whatever the
+ * where in the program's memory the kernel put the variables and writes
+ * their initial contents there. pharo_host_enter_user() drops whatever the
  * current task was running and calls the program's _start() with the
- * in-memory stack at @sp; it does not return.
+ * in-memory stack at @sp; it does not return. Both addresses are the
+ * program's own: they lie in the memory of the running task
+ * (pharo_host_user_switch()).
  */
 struct pharo_exec {
 	unsigned long data_size;	/* bytes, initialized or not */
@@ -147,6 +156,51 @@ long pharo_host_exec_load(const void *file, unsigned long size,
 			  struct pharo_exec *info);
 int pharo_host_exec_place(long handle, unsigned long data);
 void pharo_host_enter_user(long handle, unsigned long sp) __noreturn;
+
+/*
+ * The memory of user programs. Every process has a memory of its own,
+ * which the image keeps outside of the kernel's linear memory; a handle,
+ * above 0, names one. An address of a program is an offset into the
+ * memory of its process.
+ *
+ * pharo_host_user_create() makes a memory of @size bytes, all zero.
+ * pharo_host_user_copy() makes one with the contents of another, for
+ * fork. Both answer the new handle, or a negative error number when the
+ * image does not grant the memory. pharo_host_user_free() drops one.
+ * pharo_host_user_switch() says which memory the running task uses;
+ * every function below means that one. 0 means none, and then every
+ * access fails.
+ *
+ * pharo_host_user_read(), pharo_host_user_write() and
+ * pharo_host_user_clear() move @n bytes between the kernel's memory and
+ * the program's, or write zeros, and answer how many bytes they did not
+ * move: 0, or @n when the range does not lie inside the program's
+ * memory. pharo_host_user_string() copies a string with its final zero
+ * and answers its length without the zero; @count when there is no zero
+ * within @count bytes, which are then copied; -EFAULT when the string
+ * leaves the program's memory. pharo_host_user_strnlen() answers the
+ * length with the final zero; more than @count when there is no zero
+ * within @count bytes; 0 for an address outside.
+ *
+ * pharo_host_user_map() adds @len bytes of zeros to the program's
+ * memory and answers their address, or a negative error number.
+ * pharo_host_user_unmap() gives a range back, all of which must have
+ * come from pharo_host_user_map(); @len and the addresses are multiples
+ * of the page size.
+ */
+long pharo_host_user_create(unsigned long size);
+long pharo_host_user_copy(long handle);
+void pharo_host_user_free(long handle);
+void pharo_host_user_switch(long handle);
+unsigned long pharo_host_user_read(void *to, unsigned long from,
+				   unsigned long n);
+unsigned long pharo_host_user_write(unsigned long to, const void *from,
+				    unsigned long n);
+unsigned long pharo_host_user_clear(unsigned long to, unsigned long n);
+long pharo_host_user_string(char *to, unsigned long from, long count);
+long pharo_host_user_strnlen(unsigned long from, long count);
+unsigned long pharo_host_user_map(unsigned long len);
+int pharo_host_user_unmap(unsigned long address, unsigned long len);
 
 /*
  * Stopping. None of these returns. Halt hands @code to whoever started

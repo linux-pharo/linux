@@ -80,14 +80,16 @@ int copy_thread(struct task_struct *p, const struct kernel_clone_args *args)
 
 	/*
 	 * From user mode. A program's calls are not in memory, so the host
-	 * gives the child a copy of them; its variables and its stack are
-	 * in memory, which cannot be copied without an MMU. That leaves the
-	 * child that shares the memory while the parent waits for it,
-	 * vfork(). A thread, which would run beside the parent on a stack
-	 * of its own, is not done yet.
+	 * gives the child a copy of them. Its variables and its stack are
+	 * in the memory of the process. The child of fork() has a memory
+	 * of its own by now, a copy that was made with its address space
+	 * (init_new_context()). The child of vfork() shares the parent's
+	 * memory while the parent waits for it. A thread, which would run
+	 * beside the parent on a stack of its own, is not done yet.
 	 */
-	if ((args->flags & (CLONE_VM | CLONE_VFORK | CLONE_THREAD)) !=
-	    (CLONE_VM | CLONE_VFORK) || args->stack)
+	if (args->stack || (args->flags & CLONE_THREAD))
+		return -EINVAL;
+	if ((args->flags & CLONE_VM) && !(args->flags & CLONE_VFORK))
 		return -EINVAL;
 
 	*regs = *current_pt_regs();
@@ -95,8 +97,13 @@ int copy_thread(struct task_struct *p, const struct kernel_clone_args *args)
 	regs->frame = 0;
 	p->thread.fn = NULL;
 	p->thread.fn_arg = NULL;
-	p->thread.host = pharo_host_task_clone(pharo_clone_entry, p,
-					       (unsigned long)regs);
+	if (args->flags & CLONE_VM)
+		p->thread.host = pharo_host_task_clone(pharo_clone_entry, p,
+						       (unsigned long)regs);
+	else
+		p->thread.host = pharo_host_task_fork(pharo_clone_entry, p,
+						      (unsigned long)regs,
+						      p->mm->context.user);
 	return 0;
 }
 

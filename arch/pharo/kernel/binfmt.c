@@ -5,8 +5,8 @@
  * A program's code is not bytes in memory: it is methods in the image,
  * and only the image knows which files it can turn into methods. So the
  * loader does not read the format. It shows the file to the image,
- * allocates memory for the program's variables and for its stack, and
- * writes the arguments. Whether the file holds finished methods or
+ * asks for a memory that holds the program's stack and its variables,
+ * and writes the arguments. Whether the file holds finished methods or
  * LLVM bitcode that the image translates is not visible from here.
  *
  * The layout of the stack follows fs/binfmt_flat.c and the loader of
@@ -20,7 +20,6 @@
 #include <linux/init.h>
 #include <linux/kernel.h>
 #include <linux/mm.h>
-#include <linux/mman.h>
 #include <linux/personality.h>
 #include <linux/random.h>
 #include <linux/sched.h>
@@ -169,7 +168,7 @@ static int load_pharo_binary(struct linux_binprm *bprm)
 	struct mm_struct *mm;
 	struct pharo_exec info = { };
 	unsigned long data, data_size, stack, stack_size;
-	long handle;
+	long handle, user;
 	int ret;
 
 	if (!pharo_host_exec_probe(bprm->buf, BINPRM_BUF_SIZE))
@@ -196,17 +195,21 @@ static int load_pharo_binary(struct linux_binprm *bprm)
 	setup_new_exec(bprm);
 	mm = current->mm;
 
-	/* Anonymous memory is zero: the variables without initial contents. */
+	/*
+	 * The process gets a memory of its own, all zero, which is right
+	 * for the variables without initial contents. The stack comes
+	 * first, above one page that stays unused, so that a stack that
+	 * runs over does not reach the variables. What the program maps
+	 * later goes above the variables.
+	 */
 	data_size = PAGE_ALIGN(info.data_size ?: 1);
-	data = vm_mmap(NULL, 0, data_size, PROT_READ | PROT_WRITE,
-		       MAP_PRIVATE | MAP_ANONYMOUS, 0);
-	if (IS_ERR_VALUE(data))
-		return data;
-
-	stack = vm_mmap(NULL, 0, stack_size, PROT_READ | PROT_WRITE,
-			MAP_PRIVATE | MAP_ANONYMOUS, 0);
-	if (IS_ERR_VALUE(stack))
-		return stack;
+	stack = PAGE_SIZE;
+	data = stack + stack_size;
+	user = pharo_host_user_create(data + data_size);
+	if (user <= 0)
+		return -ENOMEM;
+	mm->context.user = user;
+	pharo_host_user_switch(user);
 
 	ret = pharo_host_exec_place(handle, data);
 	if (ret)
