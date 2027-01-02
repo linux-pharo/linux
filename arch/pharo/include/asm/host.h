@@ -56,6 +56,41 @@ void pharo_host_net_write(unsigned int dev, const void *frame,
 unsigned int pharo_host_net_read(unsigned int dev, void *buf,
 				 unsigned int size);
 
+/*
+ * Virtual machines of the host's KVM. A handle, above 0, names what one
+ * file descriptor of KVM stands for: /dev/kvm opened once, a machine or a
+ * processor. Addresses and the arguments of requests are those of the
+ * running program.
+ *
+ * pharo_host_kvm_present() answers whether the image passes the host's
+ * /dev/kvm on. pharo_host_kvm_open() opens it and answers a handle.
+ * pharo_host_kvm_ioctl() makes a request and answers what the host does,
+ * except that KVM_CREATE_VM and KVM_CREATE_VCPU answer a handle. -EIO when
+ * another memory is in use than when the device was opened.
+ * pharo_host_kvm_map() copies a processor's struct kvm_run, and what the
+ * host has behind it, to @address, up to @len bytes, and from then on
+ * whenever the guest has run. pharo_host_kvm_close() drops a handle.
+ *
+ * pharo_host_kvm_start() lets a processor run and returns at once. When
+ * the guest has stopped, the image raises PHARO_IRQ_KVM,
+ * pharo_host_kvm_stopped() answers 1, and pharo_host_kvm_finish() answers
+ * what KVM_RUN did. pharo_host_kvm_kick() makes a running guest stop with
+ * -EINTR.
+ *
+ * All but the first, _close, _stopped and _kick answer a negative error
+ * number when they fail.
+ */
+#define PHARO_IRQ_KVM	3
+int pharo_host_kvm_present(void);
+long pharo_host_kvm_open(void);
+long pharo_host_kvm_ioctl(long handle, unsigned int cmd, unsigned long arg);
+long pharo_host_kvm_map(long handle, unsigned long address, unsigned long len);
+void pharo_host_kvm_close(long handle);
+long pharo_host_kvm_start(long handle);
+int pharo_host_kvm_stopped(long handle);
+long pharo_host_kvm_finish(long handle);
+void pharo_host_kvm_kick(long handle);
+
 /* Copy the kernel command line, NUL-terminated, to @buf of @size bytes. */
 void pharo_host_command_line(char *buf, unsigned int size);
 
