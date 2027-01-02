@@ -8,6 +8,8 @@
  * asks for a memory that holds the program's stack and its variables,
  * and writes the arguments. Whether the file holds finished methods or
  * LLVM bitcode that the image translates is not visible from here.
+ * A file that was started before, and not written since, is not read
+ * again: the image finds its program by a few numbers.
  *
  * The layout of the stack follows fs/binfmt_flat.c and the loader of
  * Linux on WebAssembly (fs/binfmt_wasm.c in its tree).
@@ -19,11 +21,13 @@
 #include <linux/fs.h>
 #include <linux/init.h>
 #include <linux/kernel.h>
+#include <linux/magic.h>
 #include <linux/mm.h>
 #include <linux/personality.h>
 #include <linux/random.h>
 #include <linux/sched.h>
 #include <linux/slab.h>
+#include <linux/timekeeping.h>
 #include <linux/uaccess.h>
 
 #include <asm/host.h>
@@ -126,6 +130,47 @@ static int create_pharo_tables(struct linux_binprm *bprm,
 }
 
 /*
+ * Fill in the numbers by which the image knows a file and its contents.
+ * Answer whether they will do: no file with other contents may ever have
+ * the same ones.
+ *
+ * Every change of a file, and its creation, sets its ctime to the time of
+ * that moment, and no program can set a ctime. Nobody changes this file
+ * now: a file that is being started cannot be open for writing, and no
+ * program can map one shared on this machine (mm/user.c). So when
+ * its ctime is earlier than the present, whatever is written later, or
+ * created later with the number of an inode that is gone, gets a later
+ * one. The clock used here is the one ctimes are taken from, which moves
+ * once per tick: a file written in this very tick does not qualify yet.
+ * When the clock is set, its distance to the monotonic clock changes, and
+ * with it the numbers of every file.
+ *
+ * This holds for file systems that live in memory. One that comes from a
+ * disk can bring old times with it.
+ */
+static bool pharo_identify_file(struct inode *inode,
+				struct pharo_exec_file *id)
+{
+	unsigned long magic = inode->i_sb->s_magic;
+	struct timespec64 ctime, now;
+
+	if (magic != RAMFS_MAGIC && magic != TMPFS_MAGIC)
+		return false;
+	if (IS_NOCMTIME(inode))
+		return false;
+
+	ctime = inode_get_ctime(inode);
+	id->inode = inode->i_ino;
+	id->ctime = timespec64_to_ns(&ctime);
+	id->clock = ktime_to_ns(ktime_mono_to_real(0));
+	id->device = inode->i_sb->s_dev;
+	id->size = i_size_read(inode);
+
+	ktime_get_coarse_real_ts64(&now);
+	return timespec64_compare(&ctime, &now) < 0;
+}
+
+/*
  * Read the whole file and hand it to the image, which answers a handle
  * for the program and what memory its variables need.
  */
@@ -167,14 +212,22 @@ static int load_pharo_binary(struct linux_binprm *bprm)
 	struct pt_regs *regs = current_pt_regs();
 	struct mm_struct *mm;
 	struct pharo_exec info = { };
+	struct pharo_exec_file id;
 	unsigned long data, data_size, stack, stack_size;
-	long handle, user;
+	long handle = 0, user;
+	bool identified;
 	int ret;
 
-	if (!pharo_host_exec_probe(bprm->buf, BINPRM_BUF_SIZE))
-		return -ENOEXEC;
-
-	handle = pharo_show_file(bprm, &info);
+	identified = pharo_identify_file(file_inode(bprm->file), &id);
+	if (identified)
+		handle = pharo_host_exec_known(&id, &info);
+	if (!handle) {
+		if (!pharo_host_exec_probe(bprm->buf, BINPRM_BUF_SIZE))
+			return -ENOEXEC;
+		handle = pharo_show_file(bprm, &info);
+		if (handle > 0 && identified)
+			pharo_host_exec_remember(handle, &id);
+	}
 	if (handle < 0)
 		return handle;
 	if (handle == 0 || info.data_align > PAGE_SIZE)

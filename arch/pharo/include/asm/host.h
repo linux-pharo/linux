@@ -192,7 +192,24 @@ void pharo_host_idle(void);
  * in-memory stack at @sp; it does not return. Both addresses are the
  * program's own: they lie in the memory of the running task
  * (pharo_host_user_switch()).
+ *
+ * A file that was started before need not be read again. struct
+ * pharo_exec_file says which file it is and which contents it has, in
+ * numbers; the image compares its bytes and nothing else.
+ * pharo_host_exec_known() answers what pharo_host_exec_load() would, or 0
+ * when the image does not know the file. pharo_host_exec_remember() tells
+ * it which program @handle, just loaded, belongs to the file. When two
+ * files with different contents would get the same numbers, the kernel
+ * must not call either of the two (kernel/binfmt.c).
  */
+struct pharo_exec_file {
+	unsigned long long inode;
+	unsigned long long ctime;	/* nanoseconds */
+	unsigned long long clock;	/* changes when somebody sets the clock */
+	unsigned int device;
+	unsigned int size;
+};
+
 struct pharo_exec {
 	unsigned long data_size;	/* bytes, initialized or not */
 	unsigned long data_align;	/* a power of two */
@@ -201,6 +218,10 @@ struct pharo_exec {
 int pharo_host_exec_probe(const void *head, unsigned int len);
 long pharo_host_exec_load(const void *file, unsigned long size,
 			  struct pharo_exec *info);
+long pharo_host_exec_known(const struct pharo_exec_file *file,
+			   struct pharo_exec *info);
+void pharo_host_exec_remember(long handle,
+			      const struct pharo_exec_file *file);
 int pharo_host_exec_place(long handle, unsigned long data);
 void pharo_host_enter_user(long handle, unsigned long sp) __noreturn;
 
