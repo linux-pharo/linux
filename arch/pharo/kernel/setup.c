@@ -4,13 +4,16 @@
  * that is already running: there is no boot loader and no entry code.
  */
 #include <linux/init.h>
+#include <linux/init_syscalls.h>
 #include <linux/init_task.h>
 #include <linux/initrd.h>
+#include <linux/kdev_t.h>
 #include <linux/memblock.h>
 #include <linux/mm.h>
 #include <linux/sched.h>
 #include <linux/sched/task.h>
 #include <linux/seq_file.h>
+#include <linux/stat.h>
 #include <linux/string.h>
 
 #include <asm/host.h>
@@ -54,6 +57,28 @@ static void __init setup_initrd(unsigned long top)
 	phys_initrd_size = size;
 	reserve_initrd_mem();
 }
+
+/*
+ * Without an initrd the root is on a disk. Elsewhere the archive that is
+ * part of every kernel holds what is needed until it is mounted.
+ */
+static int __init pharo_default_rootfs(void)
+{
+	int err;
+
+	if (pharo_host_initrd_size())
+		return 0;
+	err = init_mkdir("/dev", 0755);
+	if (!err)
+		err = init_mknod("/dev/console", S_IFCHR | 0600,
+				 new_encode_dev(MKDEV(5, 1)));
+	if (!err)
+		err = init_mkdir("/root", 0700);
+	if (err)
+		pr_warn("rootfs: no /dev and /root: %d\n", err);
+	return err;
+}
+rootfs_initcall(pharo_default_rootfs);
 #else
 static inline void setup_initrd(unsigned long top) { }
 #endif
