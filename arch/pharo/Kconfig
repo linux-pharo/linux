@@ -27,6 +27,11 @@ config PHARO
 config MMU
 	def_bool n
 
+# Every process has a memory of its own (asm/mmu.h): an address of one
+# says nothing about another. kernel/futex looks at this.
+config NOMMU_PROCESS_MEMORY
+	def_bool y
+
 config NO_IOMEM
 	def_bool y
 

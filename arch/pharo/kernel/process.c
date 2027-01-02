@@ -84,12 +84,18 @@ int copy_thread(struct task_struct *p, const struct kernel_clone_args *args)
 	 * in the memory of the process. The child of fork() has a memory
 	 * of its own by now, a copy that was made with its address space
 	 * (init_new_context()). The child of vfork() shares the parent's
-	 * memory while the parent waits for it. A thread, which would run
-	 * beside the parent on a stack of its own, is not done yet.
+	 * memory while the parent waits for it.
+	 *
+	 * A child with a stack of its own, as every thread is, gets no copy:
+	 * it starts in the function that the word at its stack pointer
+	 * names. It runs in the memory of its mm, the parent's or a copy.
+	 *
+	 * What shares the memory needs one or the other. And the thread
+	 * pointer is the host's, which has one for the child only when the
+	 * child does not borrow the program of its parent.
 	 */
-	if (args->stack || (args->flags & CLONE_THREAD))
-		return -EINVAL;
-	if ((args->flags & CLONE_VM) && !(args->flags & CLONE_VFORK))
+	if ((args->flags & CLONE_VM) && !args->stack &&
+	    (!(args->flags & CLONE_VFORK) || (args->flags & CLONE_SETTLS)))
 		return -EINVAL;
 
 	*regs = *current_pt_regs();
@@ -97,13 +103,21 @@ int copy_thread(struct task_struct *p, const struct kernel_clone_args *args)
 	regs->frame = 0;
 	p->thread.fn = NULL;
 	p->thread.fn_arg = NULL;
-	if (args->flags & CLONE_VM)
+	if (args->stack) {
+		regs->sp = args->stack;
+		p->thread.host = pharo_host_task_thread(pharo_clone_entry, p,
+							(unsigned long)regs,
+							p->mm->context.user,
+							args->stack);
+	} else if (args->flags & CLONE_VM)
 		p->thread.host = pharo_host_task_clone(pharo_clone_entry, p,
 						       (unsigned long)regs);
 	else
 		p->thread.host = pharo_host_task_fork(pharo_clone_entry, p,
 						      (unsigned long)regs,
 						      p->mm->context.user);
+	if (args->flags & CLONE_SETTLS)
+		pharo_host_task_tls(p->thread.host, args->tls);
 	return 0;
 }
 

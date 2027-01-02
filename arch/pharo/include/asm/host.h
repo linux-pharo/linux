@@ -91,6 +91,14 @@ void pharo_host_initrd_read(void *to);
  * pharo_host_task_fork() does the same for a child that has a memory of
  * its own, @user, which holds a copy of the parent's
  * (pharo_host_user_copy()): the child of fork().
+ *
+ * pharo_host_task_thread() makes a task that runs the same program from a
+ * function of its own: after @entry(@arg) the task calls the function that
+ * the word at @sp names, with @sp as its argument and as its stack pointer.
+ * It runs in the memory @user, which is the caller's own for a thread.
+ *
+ * pharo_host_task_tls() sets the thread pointer of a task that one of the
+ * last two has made and that has not run yet.
  */
 unsigned long pharo_host_task_create(void (*entry)(void *), void *arg,
 				     unsigned long stack_top);
@@ -98,6 +106,10 @@ unsigned long pharo_host_task_clone(long (*entry)(void *), void *arg,
 				    unsigned long stack_top);
 unsigned long pharo_host_task_fork(long (*entry)(void *), void *arg,
 				   unsigned long stack_top, long user);
+unsigned long pharo_host_task_thread(long (*entry)(void *), void *arg,
+				     unsigned long stack_top, long user,
+				     unsigned long sp);
+void pharo_host_task_tls(unsigned long handle, unsigned long tp);
 void pharo_host_task_switch(unsigned long prev, unsigned long next);
 void pharo_host_task_free(unsigned long handle);
 
