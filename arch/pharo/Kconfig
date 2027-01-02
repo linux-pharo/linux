@@ -92,8 +92,8 @@ config PHARO_KVM
 	  Virtual machines that run on the real CPU, by way of the KVM of
 	  the host that the image runs on. Programs find the interface of
 	  the host's architecture, which is not the one of this kernel.
-	  The device appears only when the image has been told to pass the
-	  host's on.
+	  The device appears only when the image passes the host's on, as
+	  /dev/kvm is missing on a computer whose processor cannot do it.
 
 source "kernel/Kconfig.hz"
 
