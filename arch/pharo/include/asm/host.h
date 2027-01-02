@@ -57,6 +57,36 @@ unsigned int pharo_host_net_read(unsigned int dev, void *buf,
 				 unsigned int size);
 
 /*
+ * Disks. @dev counts the machine's disks from 0; a sector is 512 bytes.
+ *
+ * pharo_host_disk_config() describes the disk at @config, up to @size
+ * bytes, and answers how many bytes it wrote: 0 when there is no such
+ * disk.
+ *
+ * pharo_host_disk_read() and pharo_host_disk_write() move @len bytes, a
+ * multiple of 512, that begin at @sector, and answer 0 or a negative error
+ * number. A later read sees what was written. A power failure may lose any
+ * part of it, in any order, until pharo_host_disk_flush() has answered 0:
+ * what was written before that call is there at the next start.
+ */
+#define PHARO_DISK_READ_ONLY	1
+
+struct pharo_disk_config {
+	unsigned long long sectors;
+	unsigned int flags;
+	unsigned int reserved;
+};
+
+unsigned int pharo_host_disk_config(unsigned int dev,
+				    struct pharo_disk_config *config,
+				    unsigned int size);
+int pharo_host_disk_read(unsigned int dev, unsigned long long sector,
+			 void *buf, unsigned int len);
+int pharo_host_disk_write(unsigned int dev, unsigned long long sector,
+			  const void *buf, unsigned int len);
+int pharo_host_disk_flush(unsigned int dev);
+
+/*
  * Virtual machines of the host's KVM. A handle, above 0, names what one
  * file descriptor of KVM stands for: /dev/kvm opened once, a machine or a
  * processor. Addresses and the arguments of requests are those of the

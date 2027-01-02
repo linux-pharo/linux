@@ -86,6 +86,15 @@ config PHARO_NET
 	  other machines in the same image, or wherever the image sends
 	  them. It appears only when the image has one for this machine.
 
+config PHARO_DISK
+	bool "Disks"
+	depends on BLOCK
+	default y
+	help
+	  Block devices, pda, pdb and so on, whose contents the image keeps
+	  in files of its host: what is written to one is there at the next
+	  start. They appear only when the image has some for this machine.
+
 config PHARO_KVM
 	bool "/dev/kvm"
 	help
