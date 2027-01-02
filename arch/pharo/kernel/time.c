@@ -9,6 +9,7 @@
 #include <linux/init.h>
 #include <linux/interrupt.h>
 #include <linux/time.h>
+#include <linux/timekeeping.h>
 
 #include <asm/host.h>
 
@@ -50,6 +51,11 @@ static irqreturn_t pharo_timer_interrupt(int irq, void *dev_id)
 {
 	pharo_clockevent.event_handler(&pharo_clockevent);
 	return IRQ_HANDLED;
+}
+
+void read_persistent_clock64(struct timespec64 *ts)
+{
+	*ts = ns_to_timespec64(pharo_host_date_ns());
 }
 
 void __init time_init(void)

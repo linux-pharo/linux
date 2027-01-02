@@ -202,6 +202,12 @@ void pharo_host_timer_arm(unsigned long long ns_from_now);
 void pharo_host_timer_cancel(void);
 
 /*
+ * The date: nanoseconds since 1970 in UTC, as the host has it. The kernel
+ * asks when it starts, as others ask a clock with a battery.
+ */
+unsigned long long pharo_host_date_ns(void);
+
+/*
  * Wait, without using the CPU, until an interrupt is pending. Called with
  * interrupts disabled; the interrupt is delivered when they are enabled.
  */
@@ -317,8 +323,11 @@ void pharo_host_fault_function(char *buf, unsigned int size);
 
 /*
  * Stopping. None of these returns. Halt hands @code to whoever started
- * the kernel; panic hands over @message as an error.
+ * the kernel: PHARO_HALT_RESTART asks for another start of the same
+ * machine, with the same disks. Panic hands over @message as an error.
  */
+#define PHARO_HALT_OFF		0
+#define PHARO_HALT_RESTART	1
 void pharo_host_halt(int code) __noreturn;
 void pharo_host_panic(const char *message) __noreturn;
 

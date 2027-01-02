@@ -9,20 +9,21 @@
 
 void machine_restart(char *cmd)
 {
-	pharo_host_halt(1);
+	pharo_host_halt(PHARO_HALT_RESTART);
 }
 
 void machine_halt(void)
 {
-	pharo_host_halt(0);
+	pharo_host_halt(PHARO_HALT_OFF);
 }
 
 void machine_power_off(void)
 {
-	pharo_host_halt(0);
+	pharo_host_halt(PHARO_HALT_OFF);
 }
 
-void (*pm_power_off)(void);
+/* Set, so that the kernel knows a way to switch off and does not halt instead. */
+void (*pm_power_off)(void) = machine_power_off;
 
 /*
  * A panic ends in a loop that waits for someone to look at the machine.
