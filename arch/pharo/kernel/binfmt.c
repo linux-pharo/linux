@@ -37,7 +37,7 @@
  * Only objects whose address is taken are on this stack; calls and most
  * values are not. It does not grow.
  */
-#define PHARO_USER_STACK_SIZE	(64UL << 10)
+#define PHARO_USER_STACK_SIZE	((unsigned long)CONFIG_PHARO_USER_STACK_KB << 10)
 #define PHARO_STACK_ALIGN	16UL
 
 /* The largest file read into memory to show it to the image. */

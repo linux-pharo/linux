@@ -65,6 +65,26 @@ config PHARO_STACK_RESERVE_MB
 	  that grows down from the top of the linear memory. This much of
 	  the top is not given to the kernel's allocators.
 
+config PHARO_USER_STACK_KB
+	int "Kilobytes of stack for a program"
+	range 16 65536
+	default 64
+	help
+	  The stack of a program in its memory. Only objects whose address is
+	  taken are on it; calls and most values are not. It does not grow,
+	  and every process gets this much, so a small number is right for
+	  small programs. A compiler needs more than the default.
+
+config ARCH_FORCE_MAX_ORDER
+	int "Order of the largest block of pages"
+	range 10 15
+	default 10
+	help
+	  The page allocator gives out blocks of up to two to this power
+	  pages. Without an MMU that is the largest piece of memory there is
+	  for anything. The loader of programs reads a whole file into one
+	  piece, so 10 lets a program be 4 MB large and 14, 64 MB.
+
 config BINFMT_PHARO
 	bool "Executables that the image loads"
 	default y
