@@ -104,6 +104,24 @@ config PHARO_KVM
 	  The device appears only when the image passes the host's on, as
 	  /dev/kvm is missing on a computer whose processor cannot do it.
 
+config PHARO_RTC
+	bool "Real time clock"
+	depends on RTC_CLASS
+	default y
+	help
+	  /dev/rtc0, which tells the date of the host and cannot be set. The
+	  kernel's own date does not need it: that is read from the host when
+	  the kernel starts, whatever is chosen here.
+
+config PHARO_IDENTITY
+	bool "The machine's name in /sys"
+	depends on SYSFS
+	select SOC_BUS
+	default y
+	help
+	  /sys/devices/soc0 says that this is a Pharo virtual machine, and
+	  which version of it.
+
 source "kernel/Kconfig.hz"
 
 endmenu

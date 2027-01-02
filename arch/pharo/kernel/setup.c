@@ -94,7 +94,15 @@ void __init setup_arch(char **cmdline_p)
 
 static int show_cpuinfo(struct seq_file *m, void *v)
 {
-	seq_puts(m, "processor\t: 0\nmodel name\t: Pharo virtual machine\n");
+	char vm[64], host[32];
+
+	pharo_host_describe(PHARO_DESCRIBE_VM, vm, sizeof(vm));
+	pharo_host_describe(PHARO_DESCRIBE_HOST, host, sizeof(host));
+	seq_printf(m, "processor\t: 0\n"
+		   "model name\t: Pharo virtual machine\n"
+		   "version\t\t: %s\n"
+		   "host\t\t: %s\n"
+		   "address sizes\t: 32 bits, no MMU\n\n", vm, host);
 	return 0;
 }
 

@@ -7,6 +7,8 @@ obj-$(CONFIG_BINFMT_PHARO) += binfmt.o
 obj-$(CONFIG_PHARO_NET) += net.o
 obj-$(CONFIG_PHARO_DISK) += disk.o
 obj-$(CONFIG_PHARO_KVM) += kvm.o
+obj-$(CONFIG_PHARO_RTC) += rtc.o
+obj-$(CONFIG_PHARO_IDENTITY) += identity.o
 obj-$(CONFIG_KALLSYMS) += kallsyms.o
 
 # The table of system calls is filled with the default and then overwritten.

@@ -124,6 +124,14 @@ void pharo_host_kvm_kick(long handle);
 /* Copy the kernel command line, NUL-terminated, to @buf of @size bytes. */
 void pharo_host_command_line(char *buf, unsigned int size);
 
+/*
+ * What the machine is, in words for people: writes a text, NUL-terminated
+ * and cut to @size bytes, to @buf.
+ */
+#define PHARO_DESCRIBE_VM	0	/* the version of the virtual machine */
+#define PHARO_DESCRIBE_HOST	1	/* the processor it runs on */
+void pharo_host_describe(unsigned int what, char *buf, unsigned int size);
+
 /* Size of the linear memory in bytes. */
 unsigned long pharo_host_memory_size(void);
 
