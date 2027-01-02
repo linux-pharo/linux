@@ -11,10 +11,13 @@
  * What a program can map is memory of its own: anonymous, or holding a
  * copy of a part of a file. Memory shared with another process, and a
  * file mapped so that writing to the memory writes to the file, need
- * pages that two address spaces hold at once, and there are none.
+ * pages that two address spaces hold at once, and there are none. The one
+ * exception is a processor of a virtual machine (kernel/kvm.c), whose
+ * mapping is a copy with fixed times at which it is made.
  */
 #include <linux/errno.h>
 #include <linux/export.h>
+#include <linux/file.h>
 #include <linux/mm.h>
 #include <linux/mman.h>
 #include <linux/sched.h>
@@ -22,6 +25,19 @@
 #include <linux/uaccess.h>
 
 #include <asm/host.h>
+#include <asm/kvm_map.h>
+
+static unsigned long map_shared(unsigned long fd, unsigned long len,
+				unsigned long flags, unsigned long pgoff)
+{
+	CLASS(fd, f)(fd);
+
+	if ((flags & MAP_TYPE) != MAP_SHARED || (flags & MAP_ANONYMOUS))
+		return -ENODEV;
+	if (fd_empty(f))
+		return -EBADF;
+	return pharo_kvm_map(fd_file(f), PAGE_ALIGN(len), pgoff);
+}
 
 /* The offset counts units of 4096 bytes, which is the size of a page. */
 SYSCALL_DEFINE6(mmap2, unsigned long, addr, unsigned long, len,
@@ -39,7 +55,7 @@ SYSCALL_DEFINE6(mmap2, unsigned long, addr, unsigned long, len,
 	if (flags & MAP_FIXED)
 		return -EINVAL;
 	if ((flags & MAP_TYPE) != MAP_PRIVATE)
-		return -ENODEV;
+		return map_shared(fd, len, flags, pgoff);
 
 	len = PAGE_ALIGN(len);
 	where = pharo_host_user_map(len);

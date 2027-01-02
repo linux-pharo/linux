@@ -86,6 +86,15 @@ config PHARO_NET
 	  other machines in the same image, or wherever the image sends
 	  them. It appears only when the image has one for this machine.
 
+config PHARO_KVM
+	bool "/dev/kvm"
+	help
+	  Virtual machines that run on the real CPU, by way of the KVM of
+	  the host that the image runs on. Programs find the interface of
+	  the host's architecture, which is not the one of this kernel.
+	  The device appears only when the image has been told to pass the
+	  host's on.
+
 source "kernel/Kconfig.hz"
 
 endmenu

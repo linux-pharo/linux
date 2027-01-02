@@ -5,6 +5,7 @@ obj-y += setup.o console.o irq.o process.o time.o reboot.o
 obj-y += syscall.o signal.o traps.o ptrace.o
 obj-$(CONFIG_BINFMT_PHARO) += binfmt.o
 obj-$(CONFIG_PHARO_NET) += net.o
+obj-$(CONFIG_PHARO_KVM) += kvm.o
 obj-$(CONFIG_KALLSYMS) += kallsyms.o
 
 # The table of system calls is filled with the default and then overwritten.
